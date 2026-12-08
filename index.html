@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>假日夫妻烘研所 Weekend made — 手工天然酵母麵包預訂系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #FAF7F2;
+            color: #2C241E;
+        }
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F0EAE1; }
+        ::-webkit-scrollbar-thumb { background: #C8B6A6; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #A4907C; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-[#2C241E] text-[#FAF7F2] sticky top-0 z-40 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#D97736] flex items-center justify-center text-white font-bold text-xl shadow-inner">
+                    🥖
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wide">假日夫妻烘研所 <span class="text-xs font-normal text-[#E5D9C5] hidden sm:inline">Weekend made</span></h1>
+                    <p class="text-xs text-[#D6C7B2]">每天吃的麵包，越簡單越安心．只有麵粉、水、天然酵母、鹽</p>
+                </div>
+            </div>
+
+            <!-- 視圖切換按鈕 (顧客預訂 / 我的訂單 / 主理人後台) -->
+            <nav class="flex items-center gap-1.5 sm:gap-2 bg-[#3D322A] p-1 rounded-xl">
+                <button onclick="switchView('store')" id="nav-store" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-[#D97736] text-white shadow">
+                    🛒 梯次預訂
+                </button>
+                <button onclick="switchView('my-orders')" id="nav-my-orders" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-[#E5D9C5] hover:text-white">
+                    📋 我的訂單 <span id="my-order-badge" class="hidden ml-1 px-1.5 py-0.5 text-[10px] bg-[#D97736] text-white rounded-full">0</span>
+                </button>
+                <button onclick="switchView('admin')" id="nav-admin" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-[#E5D9C5] hover:text-white">
+                    👨‍🍳 主理人後台
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 系統狀態與提示 Banner -->
+    <div id="system-banner" class="bg-[#EFE6D8] border-b border-[#DFD1BC] px-4 py-2 text-xs text-[#5C4938] flex items-center justify-center gap-2">
+        <span id="connection-indicator" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span id="connection-text">正在連線至即時出爐庫存系統...</span>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== 視圖 1：顧客梯次預訂前台 ==================== -->
+        <section id="view-store" class="space-y-6">
+            
+            <!-- 步驟一：選擇出爐梯次 (Batch-First 核心設計) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#E8DFD1]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 bg-[#FDF2E9] text-[#D97736] text-xs font-bold rounded-full mb-1">STEP 1</span>
+                        <h2 class="text-lg font-bold text-[#2C241E]">選擇出爐梯次</h2>
+                        <p class="text-xs text-[#7A6855]">請先選定欲取貨的出爐場次，系統將顯示該梯次專屬庫存與可自取時段</p>
+                    </div>
+                </div>
+
+                <!-- 梯次卡片容器 -->
+                <div id="batch-selector-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 由 JS 動態渲染梯次卡片 -->
+                </div>
+            </div>
+
+            <!-- 步驟二與三：左右雙欄 (左：該梯次品項 / 右：結帳與自取時段) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- 左欄：該梯次專屬酸種麵包清單 (7 欄) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#E8DFD1]">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 bg-[#FDF2E9] text-[#D97736] text-xs font-bold rounded-full mb-1">STEP 2</span>
+                                <h2 class="text-lg font-bold text-[#2C241E]" id="current-batch-menu-title">挑選麵包口味</h2>
+                                <p class="text-[11px] text-[#7A6855] mt-0.5">※ 單顆重量約 500 克，手工製作重量略有差異，無添加物、無香料、無防腐劑</p>
+                            </div>
+                            <span class="text-xs text-[#7A6855] bg-[#FAF7F2] px-3 py-1 rounded-full border border-[#E8DFD1] shrink-0">
+                                庫存即時同步中
+                            </span>
+                        </div>
+
+                        <!-- 品項列表 -->
+                        <div id="menu-items-container" class="space-y-4">
+                            <!-- 由 JS 動態渲染品項 -->
+                        </div>
+                    </div>
+
+                    <!-- AI 風味搭配與回烤指南卡片 -->
+                    <div class="bg-gradient-to-br from-[#2C241E] to-[#43362C] text-[#FAF7F2] rounded-2xl p-5 sm:p-6 shadow-md">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-2xl">✨</span>
+                                <div>
+                                    <h3 class="font-bold text-base">AI 烘焙師風味與回烤指南</h3>
+                                    <p class="text-xs text-[#D6C7B2]">依據您購物車內的酸種麵包，推薦最佳抹醬搭配與復熱溫度</p>
+                                </div>
+                            </div>
+                            <button onclick="generateAIPairing()" id="btn-ai-pairing" class="px-4 py-2 bg-[#D97736] hover:bg-[#C26527] text-white text-xs font-bold rounded-xl shadow transition-all flex items-center justify-center gap-1.5 shrink-0">
+                                <span>生成專屬建議</span>
+                            </button>
+                        </div>
+                        <div id="ai-pairing-result" class="mt-3 p-4 rounded-xl bg-black/25 text-sm text-[#F3ECE1] leading-relaxed hidden border border-white/10">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右欄：結帳表單 (自取時段 + 付款對帳資訊) (5 欄) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#E8DFD1] sticky top-20">
+                    <span class="inline-block px-2.5 py-0.5 bg-[#FDF2E9] text-[#D97736] text-xs font-bold rounded-full mb-1">STEP 3</span>
+                    <h2 class="text-lg font-bold text-[#2C241E] mb-4">確認自取時段與結帳</h2>
+
+                    <!-- 購物車明細 -->
+                    <div id="cart-summary-list" class="space-y-2.5 mb-4 pb-4 border-b border-[#E8DFD1] max-h-48 overflow-y-auto">
+                        <p class="text-sm text-[#9A8978] text-center py-4">尚未挑選任何酸種麵包</p>
+                    </div>
+
+                    <div class="flex justify-between items-center text-base font-bold mb-5">
+                        <span>預訂總金額</span>
+                        <span class="text-xl text-[#D97736]" id="cart-total-amount">NT$ 0</span>
+                    </div>
+
+                    <!-- 訂購表單 -->
+                    <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" class="space-y-4">
+                        <!-- 1. 該梯次對應的可自取時段 -->
+                        <div>
+                            <label class="block text-xs font-bold text-[#4A3B2C] mb-1.5">
+                                選擇自取時段 <span class="text-red-500">*</span>
+                            </label>
+                            <select id="pickup-slot-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CBB8] bg-[#FAF7F2] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                                <!-- 依據所選梯次動態產生選項 -->
+                            </select>
+                        </div>
+
+                        <!-- 2. 訂購人資訊 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-[#4A3B2C] mb-1">取貨人姓名 <span class="text-red-500">*</span></label>
+                                <input type="text" id="customer-name" required placeholder="例如：王小明" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#4A3B2C] mb-1">聯絡電話 <span class="text-red-500">*</span></label>
+                                <input type="tel" id="customer-phone" required placeholder="0912-345-678" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                            </div>
+                        </div>
+
+                        <!-- 3. 付款與對帳方式 -->
+                        <div>
+                            <label class="block text-xs font-bold text-[#4A3B2C] mb-1.5">付款方式 <span class="text-red-500">*</span></label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="paymentMethod" value="cash" checked onchange="toggleBankInput()" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border border-[#D8CBB8] peer-checked:border-[#D97736] peer-checked:bg-[#FDF2E9] text-center transition-all">
+                                        <div class="text-sm font-bold text-[#2C241E]">💵 門市現金付款</div>
+                                        <div class="text-[11px] text-[#7A6855] mt-0.5">取貨時現場支付</div>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="paymentMethod" value="transfer" onchange="toggleBankInput()" class="peer sr-only">
+                                    <div class="p-3 rounded-xl border border-[#D8CBB8] peer-checked:border-[#D97736] peer-checked:bg-[#FDF2E9] text-center transition-all">
+                                        <div class="text-sm font-bold text-[#2C241E]">🏦 銀行匯款</div>
+                                        <div class="text-[11px] text-[#7A6855] mt-0.5">需填寫帳號後五碼</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 銀行匯款專屬資訊與帳號後五碼欄位 -->
+                        <div id="bank-transfer-box" class="hidden p-3.5 rounded-xl bg-[#FAF7F2] border border-[#DFD1BC] space-y-2.5">
+                            <div class="text-xs text-[#5C4938] bg-white p-2.5 rounded-lg border border-[#E8DFD1]">
+                                <p class="font-bold text-[#2C241E]">匯款帳戶資訊：</p>
+                                <p>銀行代碼：<span class="font-mono font-bold">822 (中國信託)</span></p>
+                                <p>匯款帳號：<span class="font-mono font-bold">1234-5678-9012</span></p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#2C241E] mb-1">
+                                    您的匯款帳號後五碼 <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" id="bank-last-five" maxlength="5" pattern="\d{5}" placeholder="請輸入 5 位數字，如 54321" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] bg-white font-mono text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-submit-order" class="w-full py-3.5 px-4 bg-[#D97736] hover:bg-[#C26527] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md transition-all text-sm flex items-center justify-center gap-2">
+                            <span>確認送出預訂（即時鎖定庫存）</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 視圖 2：顧客我的訂單查詢 ==================== -->
+        <section id="view-my-orders" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-[#E8DFD1]">
+                <h2 class="text-xl font-bold text-[#2C241E] mb-1">我的預訂紀錄</h2>
+                <p class="text-xs text-[#7A6855] mb-5">即時追蹤您的訂單對帳與出爐備貨進度</p>
+                <div id="my-orders-list" class="space-y-4">
+                    <!-- 由 JS 渲染 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 視圖 3：主理人管理後台 ==================== -->
+        <section id="view-admin" class="hidden space-y-6">
+            <!-- 後台頂部統計與梯次庫存控管 -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#E8DFD1]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-[#2C241E]">👨‍🍳 主理人出爐與對帳控制台</h2>
+                        <p class="text-xs text-[#7A6855]">管理各出爐梯次即時庫存、核對匯款帳號後五碼與推進訂單狀態</p>
+                    </div>
+                    <button onclick="resetDemoData()" class="px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#EFE6D8] text-[#5C4938] border border-[#D8CBB8] rounded-xl text-xs font-bold transition-all">
+                        🔄 重置示範梯次與庫存
+                    </button>
+                </div>
+
+                <!-- 各梯次庫存總覽 -->
+                <div id="admin-inventory-overview" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- 由 JS 渲染 -->
+                </div>
+            </div>
+
+            <!-- 訂單狀態篩選與對帳管理 -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#E8DFD1]">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <h3 class="text-lg font-bold text-[#2C241E]">訂單對帳與備貨管理</h3>
+                    <!-- 狀態篩選標籤 -->
+                    <div class="flex flex-wrap gap-1.5" id="admin-status-filters">
+                        <button onclick="setAdminFilter('ALL')" data-filter="ALL" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#2C241E] text-white">全部</button>
+                        <button onclick="setAdminFilter('待對帳')" data-filter="待對帳" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#E8DFD1]">待對帳</button>
+                        <button onclick="setAdminFilter('備貨中')" data-filter="備貨中" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#E8DFD1]">備貨中</button>
+                        <button onclick="setAdminFilter('待取貨')" data-filter="待取貨" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#E8DFD1]">待取貨</button>
+                        <button onclick="setAdminFilter('已完成')" data-filter="已完成" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#E8DFD1]">已完成</button>
+                        <button onclick="setAdminFilter('已取消')" data-filter="已取消" class="filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#E8DFD1]">已取消</button>
+                    </div>
+                </div>
+
+                <div id="admin-orders-container" class="space-y-4">
+                    <!-- 由 JS 動態渲染後台訂單卡片 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 自訂 Toast 訊息提示框 (取代 alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- 自訂確認對話框 Modal (取代 confirm) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#E8DFD1] space-y-4">
+            <h3 id="modal-title" class="text-lg font-bold text-[#2C241E]">確認操作</h3>
+            <p id="modal-message" class="text-sm text-[#5C4938] leading-relaxed"></p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button id="modal-btn-cancel" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#D8CBB8] hover:bg-[#EFE6D8]">取消</button>
+                <button id="modal-btn-confirm" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#D97736] text-white hover:bg-[#C26527]">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK 與應用程式核心邏輯 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. 全域狀態與初始示範資料定義
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sourdough-bakery-mvp';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let useFirestoreMode = false; // 若環境有提供 Firebase Config 則啟用即時 Firestore Transaction
+
+        // 假日夫妻烘研所 完整 9 款麵包菜單（依上傳海報規格建立）
+        const BAKERY_MENU_CATALOG = [
+            { id: 'item_original', name: '原味', price: 90, desc: '經典純粹的味道，麥香濃郁、口感柔韌。', emoji: '🍞', isNew: false },
+            { id: 'item_mixed_nuts', name: '綜合堅果乾', price: 120, desc: '嚴選多種堅果與果乾，酸甜豐富，層次分明。', emoji: '🥜', isNew: false },
+            { id: 'item_cranberry', name: '蔓越莓', price: 120, desc: '酸甜蔓越莓搭配麥香，清爽不膩，越嚼越香。', emoji: '🍒', isNew: false },
+            { id: 'item_nut_cream_cheese', name: '堅果乳酪丁', price: 150, desc: '嚴選綜合堅果配上乳酪丁，口感豐富營養滿分，全家人都喜愛。', emoji: '🧀', isNew: false },
+            { id: 'item_nut_cheese', name: '堅果起司', price: 150, desc: '嚴選堅果與濃郁起司，香濃牽絲，越吃越涮嘴。', emoji: '🥖', isNew: false },
+            { id: 'item_cranberry_cc', name: '蔓越莓 creamcheese', price: 150, desc: '帶有輕微奶香與清爽的微酸鹹味乳酪，和蔓越莓酸甜的結合，讓人不禁一口接一口。', emoji: '🥯', isNew: false },
+            { id: 'item_ham_cheese', name: '火腿起司', price: 150, desc: '鹹香火腿搭配濃郁起司，小朋友的最愛，也是滿足感十足的一款。', emoji: '🥓', isNew: false },
+            { id: 'item_edamame_cheese', name: '毛豆雙起司', price: 180, desc: '採用台灣製非基改毛豆搭配雙重起司，有口感又有濃郁香氣。', emoji: '🫛', isNew: true },
+            { id: 'item_flaxseed_sourdough', name: '亞麻子酸種麵包', price: 120, desc: '自行培養野生酵母帶有獨特的酸味，很適合搭配橄欖油佐餐食用。', emoji: '🌾', isNew: true }
+        ];
+
+        // 預設出爐梯次資料（包含從屬的 9 款品項庫存與可自取時段）
+        const DEFAULT_BATCHES = [
+            {
+                id: 'batch_wed_1400_v2',
+                title: '週三 14:00 出爐場',
+                bakeDateLabel: '本週三 (12/10) 14:00 新鮮出爐',
+                description: '週間新鮮出爐專場，讓時間成為最天然的調味料，適合全家早餐與點心',
+                pickupSlots: [
+                    '週三 14:30 - 16:00（剛出爐熱騰騰取貨）',
+                    '週三 16:00 - 18:30（下班順路自取）',
+                    '週三 18:30 - 20:00（夜間保留取貨）'
+                ],
+                items: BAKERY_MENU_CATALOG.map((item, idx) => ({
+                    ...item,
+                    stock: [10, 6, 8, 5, 5, 6, 7, 4, 6][idx] ?? 6,
+                    maxStock: 12
+                }))
+            },
+            {
+                id: 'batch_sat_1100_v2',
+                title: '週六 11:00 出爐場',
+                bakeDateLabel: '本週六 (12/13) 11:00 週末早午餐場',
+                description: '假日夫妻週末出爐專場，全品項限量手作接單、保留最佳風味',
+                pickupSlots: [
+                    '週六 11:30 - 13:30（週末早午餐時段）',
+                    '週六 13:30 - 16:00（午後咖啡自取時段）',
+                    '週六 16:00 - 18:00（傍晚取貨時段）'
+                ],
+                items: BAKERY_MENU_CATALOG.map((item, idx) => ({
+                    ...item,
+                    stock: [12, 8, 8, 6, 6, 7, 8, 6, 8][idx] ?? 8,
+                    maxStock: 15
+                }))
+            }
+        ];
+
+        // 應用程式記憶體狀態
+        let batchesState = JSON.parse(JSON.stringify(DEFAULT_BATCHES));
+        let ordersState = [];
+        let selectedBatchId = DEFAULT_BATCHES[0].id;
+        let cart = {}; // { itemId: quantity }
+        let adminFilterStatus = 'ALL';
+
+        // ==========================================
+        // 2. 初始化 Firebase 與即時監聽 (Firestore)
+        // ==========================================
+        async function initApp() {
+            if (firebaseConfig) {
+                try {
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    // 遵循規則 3：優先使用 Custom Token 登入，否則匿名登入
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    useFirestoreMode = true;
+                    updateConnectionStatus(true, '已連線至雲端即時庫存系統 (Firestore Transaction 保護中)');
+
+                    await ensureInitialBatchesInFirestore();
+                    listenToBatches();
+                    listenToOrders();
+                } catch (err) {
+                    console.error('Firebase 初始化失敗，切換至單機模擬模式:', err);
+                    fallbackToLocalMode();
+                }
+            } else {
+                fallbackToLocalMode();
+            }
+            renderAll();
+        }
+
+        function fallbackToLocalMode() {
+            useFirestoreMode = false;
+            currentUser = { uid: 'local-user-' + Math.random().toString(36).slice(2, 8) };
+            updateConnectionStatus(true, '單機展示模式運行中（具備完整原子庫存模擬與對帳狀態機）');
+        }
+
+        function updateConnectionStatus(connected, text) {
+            const indicator = document.getElementById('connection-indicator');
+            const label = document.getElementById('connection-text');
+            indicator.className = connected ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            label.textContent = text;
+        }
+
+        // 確保 Firestore 中存在預設的梯次文件
+        async function ensureInitialBatchesInFirestore() {
+            if (!useFirestoreMode || !currentUser) return;
+            for (const batch of DEFAULT_BATCHES) {
+                const batchRef = doc(db, 'artifacts', appId, 'public', 'data', 'batches', batch.id);
+                const snap = await getDoc(batchRef);
+                if (!snap.exists()) {
+                    await setDoc(batchRef, batch);
+                }
+            }
+        }
+
+        // 監聽出爐梯次與庫存變化
+        function listenToBatches() {
+            if (!useFirestoreMode || !currentUser) return;
+            const batchesCol = collection(db, 'artifacts', appId, 'public', 'data', 'batches');
+            onSnapshot(batchesCol, (snapshot) => {
+                if (!snapshot.empty) {
+                    const loaded = [];
+                    snapshot.forEach(docSnap => loaded.push(docSnap.data()));
+                    // 依預設順序排序
+                    loaded.sort((a, b) => a.id.localeCompare(b.id));
+                    batchesState = loaded;
+                    renderAll();
+                }
+            }, (error) => {
+                console.error('監聽梯次庫存失敗:', error);
+            });
+        }
+
+        // 監聽所有訂單變化
+        function listenToOrders() {
+            if (!useFirestoreMode || !currentUser) return;
+            const ordersCol = collection(db, 'artifacts', appId, 'public', 'data', 'orders');
+            onSnapshot(ordersCol, (snapshot) => {
+                const loaded = [];
+                snapshot.forEach(docSnap => loaded.push({ id: docSnap.id, ...docSnap.data() }));
+                // 依建立時間新到舊排序（在記憶體中排序，遵守規則 2）
+                loaded.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                ordersState = loaded;
+                renderAll();
+            }, (error) => {
+                console.error('監聽訂單失敗:', error);
+            });
+        }
+
+        // ==========================================
+        // 3. 梯次切換與購物車邏輯 (Batch-First)
+        // ==========================================
+        window.selectBatch = function(batchId) {
+            if (batchId === selectedBatchId) return;
+
+            const hasCartItems = Object.values(cart).some(qty => qty > 0);
+            if (hasCartItems) {
+                showConfirmModal(
+                    '切換出爐梯次提醒',
+                    '不同出爐梯次的庫存與自取時段各自獨立。切換梯次將會清空您目前購物車內的品項，確定要切換嗎？',
+                    () => {
+                        cart = {};
+                        selectedBatchId = batchId;
+                        renderStoreView();
+                        showToast('已切換出爐梯次並更新對應自取時段', 'info');
+                    }
+                );
+            } else {
+                selectedBatchId = batchId;
+                renderStoreView();
+            }
+        };
+
+        window.updateCartQty = function(itemId, delta) {
+            const batch = batchesState.find(b => b.id === selectedBatchId);
+            if (!batch) return;
+            const item = batch.items.find(i => i.id === itemId);
+            if (!item) return;
+
+            const currentQty = cart[itemId] || 0;
+            const nextQty = currentQty + delta;
+
+            if (nextQty < 0) return;
+            if (nextQty > item.stock) {
+                showToast(`「${item.name}」目前該梯次僅剩 ${item.stock} 顆`, 'warning');
+                return;
+            }
+
+            if (nextQty === 0) {
+                delete cart[itemId];
+            } else {
+                cart[itemId] = nextQty;
+            }
+            renderMenuAndCart();
+        };
+
+        window.toggleBankInput = function() {
+            const method = document.querySelector('input[name="paymentMethod"]:checked')?.value;
+            const bankBox = document.getElementById('bank-transfer-box');
+            const bankInput = document.getElementById('bank-last-five');
+            if (method === 'transfer') {
+                bankBox.classList.remove('hidden');
+                bankInput.required = true;
+            } else {
+                bankBox.classList.add('hidden');
+                bankInput.required = false;
+                bankInput.value = '';
+            }
+        };
+
+        // ==========================================
+        // 4. 結帳送出與 Firestore Transaction 原子性扣減庫存
+        // ==========================================
+        window.handleCheckoutSubmit = async function(event) {
+            event.preventDefault();
+
+            const batch = batchesState.find(b => b.id === selectedBatchId);
+            if (!batch) return;
+
+            const cartEntries = Object.entries(cart).filter(([_, qty]) => qty > 0);
+            if (cartEntries.length === 0) {
+                showToast('請先至少選擇一顆酸種麵包再送出訂單！', 'warning');
+                return;
+            }
+
+            const pickupSlot = document.getElementById('pickup-slot-select').value;
+            const customerName = document.getElementById('customer-name').value.trim();
+            const customerPhone = document.getElementById('customer-phone').value.trim();
+            const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+            const bankLastFive = document.getElementById('bank-last-five').value.trim();
+
+            if (paymentMethod === 'transfer' && !/^\d{5}$/.test(bankLastFive)) {
+                showToast('請正確填寫 5 位數字的匯款帳號後五碼', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('btn-submit-order');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>⏳ 正在鎖定梯次庫存並建立訂單...</span>';
+
+            try {
+                // 準備訂單品項明細與總金額
+                let totalAmount = 0;
+                const orderItems = cartEntries.map(([itemId, qty]) => {
+                    const itemDef = batch.items.find(i => i.id === itemId);
+                    totalAmount += itemDef.price * qty;
+                    return {
+                        itemId,
+                        name: itemDef.name,
+                        price: itemDef.price,
+                        qty
+                    };
+                });
+
+                // 依據付款方式決定初始訂單狀態：
+                // 銀行匯款 -> 「待對帳」；門市現金付款 -> 「備貨中」
+                const initialStatus = paymentMethod === 'transfer' ? '待對帳' : '備貨中';
+                const orderId = 'ORD-' + Date.now().toString().slice(-6);
+
+                const newOrder = {
+                    id: orderId,
+                    userId: currentUser?.uid || 'guest',
+                    batchId: batch.id,
+                    batchTitle: batch.title,
+                    pickupSlot,
+                    customerName,
+                    customerPhone,
+                    paymentMethod, // 'cash' | 'transfer'
+                    bankLastFive: paymentMethod === 'transfer' ? bankLastFive : '',
+                    status: initialStatus, // '待對帳' | '備貨中' | '待取貨' | '已完成' | '已取消'
+                    items: orderItems,
+                    totalAmount,
+                    createdAtMs: Date.now(),
+                    createdAtStr: new Date().toLocaleString('zh-TW', { hour12: false })
+                };
+
+                if (useFirestoreMode && db) {
+                    // 【核心規格 2.3】使用 Firestore Transaction 進行原子性庫存檢查與扣減
+                    const batchRef = doc(db, 'artifacts', appId, 'public', 'data', 'batches', batch.id);
+                    const orderRef = doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+
+                    await runTransaction(db, async (transaction) => {
+                        const batchDoc = await transaction.get(batchRef);
+                        if (!batchDoc.exists()) {
+                            throw new Error('找不到該出爐梯次資料');
+                        }
+
+                        const latestBatchData = batchDoc.data();
+                        const updatedItems = latestBatchData.items.map(item => ({ ...item }));
+
+                        // 逐一檢查所購品項的即時庫存是否充足
+                        for (const reqItem of orderItems) {
+                            const target = updatedItems.find(i => i.id === reqItem.itemId);
+                            if (!target || target.stock < reqItem.qty) {
+                                throw new Error(`「${reqItem.name}」庫存不足（目前僅剩 ${target ? target.stock : 0} 顆），已阻斷訂單並更新畫面庫存！`);
+                            }
+                            target.stock -= reqItem.qty;
+                        }
+
+                        // 原子寫入：同時更新梯次庫存與建立新訂單
+                        transaction.update(batchRef, { items: updatedItems });
+                        transaction.set(orderRef, {
+                            ...newOrder,
+                            createdAt: serverTimestamp()
+                        });
+                    });
+                } else {
+                    // 單機展示模式：模擬原子檢查與扣減
+                    for (const reqItem of orderItems) {
+                        const target = batch.items.find(i => i.id === reqItem.itemId);
+                        if (!target || target.stock < reqItem.qty) {
+                            throw new Error(`「${reqItem.name}」庫存不足！`);
+                        }
+                    }
+                    for (const reqItem of orderItems) {
+                        const target = batch.items.find(i => i.id === reqItem.itemId);
+                        target.stock -= reqItem.qty;
+                    }
+                    ordersState.unshift(newOrder);
+                }
+
+                // 清空購物車與表單
+                cart = {};
+                document.getElementById('bank-last-five').value = '';
+                renderAll();
+
+                showToast(`預訂成功！訂單編號 ${orderId}（狀態：${initialStatus}）`, 'success');
+                switchView('my-orders');
+
+            } catch (error) {
+                console.error('結帳失敗:', error);
+                showToast(error.message || '結帳發生異常，請稍後再試', 'error');
+                renderAll();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>確認送出預訂（即時鎖定庫存）</span>';
+            }
+        };
+
+        // ==========================================
+        // 5. 主理人後台訂單狀態推進與取消回補庫存
+        // ==========================================
+        window.advanceOrderStatus = async function(orderId, nextStatus) {
+            const order = ordersState.find(o => o.id === orderId);
+            if (!order) return;
+
+            const executeUpdate = async () => {
+                try {
+                    if (useFirestoreMode && db) {
+                        const orderRef = doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId);
+                        // 若為取消訂單，需透過 Transaction 原子性釋回該梯次庫存
+                        if (nextStatus === '已取消' && order.status !== '已取消') {
+                            const batchRef = doc(db, 'artifacts', appId, 'public', 'data', 'batches', order.batchId);
+                            await runTransaction(db, async (transaction) => {
+                                const batchSnap = await transaction.get(batchRef);
+                                if (batchSnap.exists()) {
+                                    const batchData = batchSnap.data();
+                                    const restoredItems = batchData.items.map(item => {
+                                        const ordered = order.items.find(oi => oi.itemId === item.id);
+                                        if (ordered) {
+                                            return { ...item, stock: item.stock + ordered.qty };
+                                        }
+                                        return item;
+                                    });
+                                    transaction.update(batchRef, { items: restoredItems });
+                                }
+                                transaction.update(orderRef, { status: '已取消' });
+                            });
+                        } else {
+                            await updateDoc(orderRef, { status: nextStatus });
+                        }
+                    } else {
+                        // 單機模式更新
+                        if (nextStatus === '已取消' && order.status !== '已取消') {
+                            const batch = batchesState.find(b => b.id === order.batchId);
+                            if (batch) {
+                                order.items.forEach(oi => {
+                                    const target = batch.items.find(i => i.id === oi.itemId);
+                                    if (target) target.stock += oi.qty;
+                                });
+                            }
+                        }
+                        order.status = nextStatus;
+                        renderAll();
+                    }
+                    showToast(`訂單 ${orderId} 已更新為「${nextStatus}」`, 'success');
+                } catch (err) {
+                    console.error('更新訂單狀態失敗:', err);
+                    showToast('狀態更新失敗：' + err.message, 'error');
+                }
+            };
+
+            if (nextStatus === '已取消') {
+                showConfirmModal(
+                    '確認取消訂單並回補庫存',
+                    `確定要取消訂單 ${orderId}（${order.customerName}）嗎？取消後系統將自動把該筆訂單的麵包數量加回「${order.batchTitle}」的可售庫存中。`,
+                    executeUpdate
+                );
+            } else {
+                await executeUpdate();
+            }
+        };
+
+        window.setAdminFilter = function(status) {
+            adminFilterStatus = status;
+            document.querySelectorAll('.filter-chip').forEach(btn => {
+                if (btn.dataset.filter === status) {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#2C241E] text-white transition-all';
+                } else {
+                    btn.className = 'filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-[#FAF7F2] text-[#5C4938] border border-[#E8DFD1] hover:bg-[#EFE6D8] transition-all';
+                }
+            });
+            renderAdminOrders();
+        };
+
+        window.resetDemoData = function() {
+            showConfirmModal(
+                '重置示範資料',
+                '確定要將所有出爐梯次庫存恢復為預設數量嗎？',
+                async () => {
+                    if (useFirestoreMode && db) {
+                        for (const batch of DEFAULT_BATCHES) {
+                            const batchRef = doc(db, 'artifacts', appId, 'public', 'data', 'batches', batch.id);
+                            await setDoc(batchRef, batch);
+                        }
+                    } else {
+                        batchesState = JSON.parse(JSON.stringify(DEFAULT_BATCHES));
+                        renderAll();
+                    }
+                    showToast('已重置所有出爐梯次庫存', 'info');
+                }
+            );
+        };
+
+        // ==========================================
+        // 6. Gemini AI 風味搭配與回烤指南生成
+        // ==========================================
+        window.generateAIPairing = async function() {
+            const batch = batchesState.find(b => b.id === selectedBatchId);
+            const cartEntries = Object.entries(cart).filter(([_, qty]) => qty > 0);
+            const selectedNames = cartEntries.length > 0
+                ? cartEntries.map(([id, qty]) => `${batch.items.find(i => i.id === id)?.name} x${qty}`).join('、')
+                : batch.items.map(i => i.name).join('、');
+
+            const btn = document.getElementById('btn-ai-pairing');
+            const resultBox = document.getElementById('ai-pairing-result');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳ 烘焙師思考中...</span>';
+            resultBox.classList.remove('hidden');
+            resultBox.innerHTML = '<p class="animate-pulse text-[#D6C7B2]">正在為您調配專屬的酸種麵包抹醬與回烤溫度指南...</p>';
+
+            const prompt = `你是一位資深的手工酸種麵包烘焙師。顧客目前關注的麵包為：【${selectedNames}】。
+請用溫暖、專業且簡潔的繁體中文（約 120-180 字），提供：
+1. 【最佳風味搭配】：推薦適合這些麵包的抹醬、起司或飲品搭配。
+2. 【居家回烤復熱指南】：具體說明噴水方式、烤箱/氣炸鍋溫度與時間，讓外皮恢復酥脆、內部保持濕潤。`;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                const data = await response.json();
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    resultBox.innerHTML = text.replace(/\n/g, '<br>');
+                } else {
+                    throw new Error('Empty response');
+                }
+            } catch (err) {
+                // 若 API 暫時無法連線時的精緻本地烘焙師建議備援
+                resultBox.innerHTML = `
+                    <p class="font-bold text-[#F3C69F] mb-1">🥖 烘焙師私房建議（${selectedNames}）：</p>
+                    <p class="mb-2"><strong>1. 風味搭配：</strong>推薦搭配法國發酵無鹽奶油佐海鹽之花，或瑞可塔起司（Ricotta）淋上龍眼蜜；飲品適合手沖中淺焙衣索比亞咖啡或無糖冷泡烏龍茶，能完美襯托天然酵母的微酸果香。</p>
+                    <p><strong>2. 居家回烤指南：</strong>切片後表面噴灑少許飲用水，放入預熱 <strong>180°C</strong> 的烤箱或氣炸鍋烘烤 <strong>3～4 分鐘</strong>，即可重現剛出爐時外殼酥脆、內裡濕潤 Q 彈的口感。</p>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<span>✨ 重新生成建議</span>';
+            }
+        };
+
+        async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                }
+                await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
+            }
+            throw new Error('API request failed');
+        }
+
+        // ==========================================
+        // 7. 畫面渲染引擎 (UI Rendering)
+        // ==========================================
+        function renderAll() {
+            renderStoreView();
+            renderMyOrders();
+            renderAdminView();
+        }
+
+        function renderStoreView() {
+            // 1. 渲染梯次選擇卡片
+            const batchGrid = document.getElementById('batch-selector-grid');
+            batchGrid.innerHTML = batchesState.map(batch => {
+                const isSelected = batch.id === selectedBatchId;
+                const totalRemaining = batch.items.reduce((sum, item) => sum + item.stock, 0);
+                return `
+                    <div onclick="selectBatch('${batch.id}')"
+                         class="cursor-pointer rounded-2xl p-4 border-2 transition-all ${isSelected
+                             ? 'border-[#D97736] bg-[#FDF2E9]/70 shadow-sm'
+                             : 'border-[#E8DFD1] bg-white hover:border-[#C8B6A6]'}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-base text-[#2C241E]">${batch.title}</h3>
+                                    ${isSelected ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-[#D97736] text-white rounded-full">目前選擇</span>' : ''}
+                                </div>
+                                <p class="text-xs font-medium text-[#8C6D53] mt-1">📅 ${batch.bakeDateLabel}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-xl text-xs font-bold ${totalRemaining > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                                ${totalRemaining > 0 ? `剩餘 ${totalRemaining} 顆` : '已完售'}
+                            </span>
+                        </div>
+                        <p class="text-xs text-[#6E5D4F] mt-2">${batch.description}</p>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. 更新自取時段下拉選單（依據所選梯次的從屬時段）
+            const currentBatch = batchesState.find(b => b.id === selectedBatchId) || batchesState[0];
+            document.getElementById('current-batch-menu-title').textContent = `挑選麵包口味（${currentBatch.title}）`;
+
+            const slotSelect = document.getElementById('pickup-slot-select');
+            const prevSelectedSlot = slotSelect.value;
+            slotSelect.innerHTML = currentBatch.pickupSlots.map(slot =>
+                `<option value="${slot}" ${slot === prevSelectedSlot ? 'selected' : ''}>${slot}</option>`
+            ).join('');
+
+            renderMenuAndCart();
+        }
+
+        function renderMenuAndCart() {
+            const currentBatch = batchesState.find(b => b.id === selectedBatchId) || batchesState[0];
+            const menuContainer = document.getElementById('menu-items-container');
+
+            menuContainer.innerHTML = currentBatch.items.map(item => {
+                const qty = cart[item.id] || 0;
+                const isSoldOut = item.stock <= 0;
+                const stockPercent = Math.min(100, Math.round((item.stock / item.maxStock) * 100));
+
+                return `
+                    <div class="p-4 rounded-2xl border ${qty > 0 ? 'border-[#D97736] bg-[#FDF2E9]/40' : 'border-[#E8DFD1] bg-[#FAF7F2]/50'} flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
+                        <div class="space-y-1.5 flex-grow">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xl">${item.emoji}</span>
+                                <h4 class="font-bold text-sm sm:text-base text-[#2C241E]">${item.name}</h4>
+                                ${item.isNew ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-[#3F4E3C] text-white rounded-full tracking-wider">NEW</span>' : ''}
+                                <span class="text-sm font-bold text-[#D97736]">NT$ ${item.price}</span>
+                            </div>
+                            <p class="text-xs text-[#6E5D4F] leading-relaxed">${item.desc}</p>
+                            
+                            <!-- 庫存進度條 -->
+                            <div class="flex items-center gap-2 pt-1 max-w-xs">
+                                <div class="flex-grow h-1.5 bg-[#E8DFD1] rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all ${item.stock <= 2 ? 'bg-red-500' : 'bg-emerald-600'}" style="width: ${stockPercent}%"></div>
+                                </div>
+                                <span class="text-[11px] font-bold ${item.stock <= 2 ? 'text-red-600' : 'text-[#5C4938]'}">
+                                    ${isSoldOut ? '已售完' : `剩餘 ${item.stock} 顆`}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 數量增減控制器 -->
+                        <div class="flex items-center gap-3 self-end sm:self-center shrink-0">
+                            <button type="button" onclick="updateCartQty('${item.id}', -1)" ${qty <= 0 ? 'disabled' : ''}
+                                class="w-9 h-9 rounded-xl border border-[#D8CBB8] bg-white hover:bg-[#EFE6D8] disabled:opacity-40 font-bold text-lg flex items-center justify-center transition-all">
+                                −
+                            </button>
+                            <span class="w-6 text-center font-bold text-base">${qty}</span>
+                            <button type="button" onclick="updateCartQty('${item.id}', 1)" ${isSoldOut || qty >= item.stock ? 'disabled' : ''}
+                                class="w-9 h-9 rounded-xl bg-[#2C241E] hover:bg-[#43362C] disabled:bg-gray-300 text-white font-bold text-lg flex items-center justify-center transition-all">
+                                +
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 更新右側購物車清單與總金額
+            const cartListEl = document.getElementById('cart-summary-list');
+            const totalEl = document.getElementById('cart-total-amount');
+            const entries = Object.entries(cart).filter(([_, q]) => q > 0);
+
+            if (entries.length === 0) {
+                cartListEl.innerHTML = `<p class="text-sm text-[#9A8978] text-center py-4">尚未挑選任何酸種麵包</p>`;
+                totalEl.textContent = 'NT$ 0';
+            } else {
+                let total = 0;
+                cartListEl.innerHTML = entries.map(([itemId, qty]) => {
+                    const item = currentBatch.items.find(i => i.id === itemId);
+                    if (!item) return '';
+                    const sub = item.price * qty;
+                    total += sub;
+                    return `
+                        <div class="flex items-center justify-between text-sm">
+                            <div class="truncate pr-2">
+                                <span class="font-medium text-[#2C241E]">${item.name}</span>
+                                <span class="text-xs text-[#7A6855] ml-1">x${qty}</span>
+                            </div>
+                            <span class="font-bold text-[#2C241E] shrink-0">NT$ ${sub}</span>
+                        </div>
+                    `;
+                }).join('');
+                totalEl.textContent = `NT$ ${total}`;
+            }
+        }
+
+        function getStatusBadgeHTML(status) {
+            const styles = {
+                '待對帳': 'bg-amber-100 text-amber-800 border-amber-300',
+                '備貨中': 'bg-blue-100 text-blue-800 border-blue-300',
+                '待取貨': 'bg-purple-100 text-purple-800 border-purple-300',
+                '已完成': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                '已取消': 'bg-gray-200 text-gray-600 border-gray-300'
+            };
+            const cls = styles[status] || 'bg-gray-100 text-gray-800';
+            return `<span class="px-2.5 py-1 rounded-full text-xs font-bold border ${cls}">${status}</span>`;
+        }
+
+        function renderMyOrders() {
+            const badge = document.getElementById('my-order-badge');
+            if (ordersState.length > 0) {
+                badge.textContent = ordersState.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            const container = document.getElementById('my-orders-list');
+            if (ordersState.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-[#FAF7F2] rounded-2xl border border-dashed border-[#D8CBB8]">
+                        <p class="text-sm text-[#7A6855] mb-3">目前尚無預訂紀錄</p>
+                        <button onclick="switchView('store')" class="px-4 py-2 bg-[#D97736] text-white text-xs font-bold rounded-xl">前往挑選酸種麵包</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = ordersState.map(order => `
+                <div class="p-5 rounded-2xl border border-[#E8DFD1] bg-[#FAF7F2]/60 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E8DFD1]">
+                        <div>
+                            <span class="font-mono font-bold text-sm text-[#2C241E]">${order.id}</span>
+                            <span class="text-xs text-[#7A6855] ml-2">${order.createdAtStr}</span>
+                        </div>
+                        ${getStatusBadgeHTML(order.status)}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#4A3B2C]">
+                        <p><strong>出爐梯次：</strong>${order.batchTitle}</p>
+                        <p><strong>自取時段：</strong>${order.pickupSlot}</p>
+                        <p><strong>付款方式：</strong>${order.paymentMethod === 'transfer' ? `銀行匯款（後五碼：<span class="font-mono font-bold text-[#D97736]">${order.bankLastFive}</span>）` : '門市現金付款'}</p>
+                        <p><strong>總金額：</strong><span class="font-bold text-[#D97736]">NT$ ${order.totalAmount}</span></p>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-[#E8DFD1] text-xs space-y-1">
+                        ${order.items.map(i => `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><span>NT$ ${i.price * i.qty}</span></div>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAdminView() {
+            // 1. 渲染各梯次庫存總覽
+            const invOverview = document.getElementById('admin-inventory-overview');
+            invOverview.innerHTML = batchesState.map(batch => `
+                <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DFD1] space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-[#2C241E]">${batch.title}</h4>
+                        <span class="text-xs text-[#7A6855]">${batch.bakeDateLabel}</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        ${batch.items.map(item => `
+                            <div class="flex items-center justify-between text-xs bg-white px-3 py-2 rounded-xl border border-[#E8DFD1]">
+                                <span>${item.emoji} ${item.name}</span>
+                                <span class="font-bold ${item.stock <= 2 ? 'text-red-600' : 'text-emerald-700'}">剩餘 ${item.stock} / ${item.maxStock} 顆</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // 2. 渲染後台訂單管理列表
+            renderAdminOrders();
+        }
+
+        function renderAdminOrders() {
+            const container = document.getElementById('admin-orders-container');
+            const filtered = adminFilterStatus === 'ALL'
+                ? ordersState
+                : ordersState.filter(o => o.status === adminFilterStatus);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-sm text-[#7A6855] text-center py-8 bg-[#FAF7F2] rounded-2xl">此狀態下目前沒有訂單</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(order => {
+                // 依據當前狀態決定下一步操作按鈕
+                let actionButtons = '';
+                if (order.status === '待對帳') {
+                    actionButtons = `
+                        <button onclick="advanceOrderStatus('${order.id}', '備貨中')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs">
+                            ✅ 確認已收款 ➔ 備貨中
+                        </button>
+                    `;
+                } else if (order.status === '備貨中') {
+                    actionButtons = `
+                        <button onclick="advanceOrderStatus('${order.id}', '待取貨')" class="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl shadow-xs">
+                            🥖 出爐包裝完成 ➔ 待取貨
+                        </button>
+                    `;
+                } else if (order.status === '待取貨') {
+                    actionButtons = `
+                        <button onclick="advanceOrderStatus('${order.id}', '已完成')" class="px-3.5 py-2 bg-[#2C241E] hover:bg-[#43362C] text-white text-xs font-bold rounded-xl shadow-xs">
+                            🎉 顧客已取貨 ➔ 已完成
+                        </button>
+                    `;
+                }
+
+                const cancelButton = (order.status !== '已完成' && order.status !== '已取消')
+                    ? `<button onclick="advanceOrderStatus('${order.id}', '已取消')" class="px-3 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded-xl">取消訂單 (釋回庫存)</button>`
+                    : '';
+
+                return `
+                    <div class="p-4 sm:p-5 rounded-2xl border border-[#E8DFD1] bg-white shadow-2xs space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E8DFD1]">
+                            <div class="flex items-center gap-2.5">
+                                <span class="font-mono font-bold text-sm bg-[#FAF7F2] px-2.5 py-1 rounded-lg border border-[#E8DFD1]">${order.id}</span>
+                                <span class="font-bold text-sm text-[#2C241E]">${order.customerName}</span>
+                                <span class="text-xs text-[#7A6855]">(${order.customerPhone})</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${getStatusBadgeHTML(order.status)}
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-[#FAF7F2] p-3 rounded-xl">
+                            <div>
+                                <span class="text-[#7A6855] block">出爐梯次與時段</span>
+                                <span class="font-bold text-[#2C241E]">${order.batchTitle}</span>
+                                <span class="block text-[#5C4938] mt-0.5">${order.pickupSlot}</span>
+                            </div>
+                            <div>
+                                <span class="text-[#7A6855] block">付款與對帳資訊</span>
+                                ${order.paymentMethod === 'transfer'
+                                    ? `<span class="font-bold text-amber-800">🏦 銀行匯款｜後五碼：<span class="font-mono text-sm underline">${order.bankLastFive}</span></span>`
+                                    : `<span class="font-bold text-emerald-800">💵 門市現金付款（現場收款）</span>`
+                                }
+                            </div>
+                            <div>
+                                <span class="text-[#7A6855] block">訂單金額</span>
+                                <span class="font-bold text-base text-[#D97736]">NT$ ${order.totalAmount}</span>
+                            </div>
+                        </div>
+
+                        <div class="text-xs text-[#4A3B2C] flex flex-wrap gap-2">
+                            ${order.items.map(i => `<span class="px-2.5 py-1 bg-[#FDF2E9] text-[#8C4A1C] rounded-lg font-medium">${i.name} × ${i.qty}</span>`).join('')}
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                            ${cancelButton}
+                            ${actionButtons}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 8. 導覽切換與自訂提示/確認視窗 (無 alert/confirm)
+        // ==========================================
+        window.switchView = function(viewName) {
+            ['store', 'my-orders', 'admin'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                const btn = document.getElementById(`nav-${v}`);
+                if (v === viewName) {
+                    btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-[#D97736] text-white shadow';
+                } else {
+                    btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-[#E5D9C5] hover:text-white';
+                }
+            });
+            renderAll();
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-red-800 text-white border-red-600',
+                warning: 'bg-amber-800 text-white border-amber-600',
+                info: 'bg-[#2C241E] text-[#FAF7F2] border-[#5C4938]'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+
+            const btnCancel = document.getElementById('modal-btn-cancel');
+            const btnConfirm = document.getElementById('modal-btn-confirm');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            btnCancel.onclick = close;
+            btnConfirm.onclick = () => {
+                close();
+                onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // 啟動應用程式
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
