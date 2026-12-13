@@ -144,14 +144,20 @@
                     <!-- 訂購表單 -->
                     <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" class="space-y-4">
                         <!-- 1. 訂購人資訊 -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-bold text-[#4A3B2C] mb-1">收件 / 取貨人姓名 <span class="text-red-500">*</span></label>
-                                <input type="text" id="customer-name" required placeholder="例如：王小明" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-[#4A3B2C] mb-1">收件 / 取貨人姓名 <span class="text-red-500">*</span></label>
+                                    <input type="text" id="customer-name" required placeholder="例如：王小明" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-[#4A3B2C] mb-1">聯絡電話 <span class="text-red-500">*</span></label>
+                                    <input type="tel" id="customer-phone" required placeholder="0912-345-678" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                                </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-[#4A3B2C] mb-1">聯絡電話 <span class="text-red-500">*</span></label>
-                                <input type="tel" id="customer-phone" required placeholder="0912-345-678" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                                <label class="block text-xs font-bold text-[#4A3B2C] mb-1">電子信箱 (E-mail) <span class="text-red-500">*</span></label>
+                                <input type="email" id="customer-email" required placeholder="example@gmail.com（用於接收訂單與出貨通知）" class="w-full px-3.5 py-2 rounded-xl border border-[#D8CBB8] text-sm focus:outline-none focus:ring-2 focus:ring-[#D97736]">
                             </div>
                         </div>
 
@@ -346,7 +352,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <!-- 關鍵字搜尋框 -->
                         <div class="relative w-full sm:w-64">
-                            <input type="text" id="admin-search-input" oninput="renderAdminView()" placeholder="搜尋單號 / 姓名 / 電話 / 後五碼..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-[#D8CBB8] bg-[#FAF7F2] focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D97736]">
+                            <input type="text" id="admin-search-input" oninput="renderAdminView()" placeholder="搜尋單號 / 姓名 / 電話 / Email / 後五碼..." class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-[#D8CBB8] bg-[#FAF7F2] focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D97736]">
                             <span class="absolute left-3 top-2 text-xs text-[#7A6855]">🔍</span>
                         </div>
                         <button type="button" onclick="exportOrdersCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-all shrink-0">
@@ -858,6 +864,10 @@
                 const nameInput = document.getElementById('customer-name');
                 if (nameInput && !nameInput.value && user.displayName) {
                     nameInput.value = user.displayName;
+                }
+                const emailInput = document.getElementById('customer-email');
+                if (emailInput && !emailInput.value && user.email) {
+                    emailInput.value = user.email;
                 }
             } else {
                 if (authBtn) authBtn.classList.remove('hidden');
@@ -1482,6 +1492,7 @@
 
             const customerName = document.getElementById('customer-name').value.trim();
             const customerPhone = document.getElementById('customer-phone').value.trim();
+            const customerEmail = document.getElementById('customer-email').value.trim();
             const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked')?.value || 'pickup';
             let deliveryDetail = '';
             let deliveryLabel = '';
@@ -1499,8 +1510,12 @@
 
             const bankLastFive = document.getElementById('bank-last-five').value.trim();
 
-            if (!customerName || !customerPhone) {
-                showToast('請完整填寫收件人姓名與聯絡電話', 'warning');
+            if (!customerName || !customerPhone || !customerEmail) {
+                showToast('請完整填寫收件人姓名、聯絡電話與電子信箱', 'warning');
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customerEmail)) {
+                showToast('請輸入正確的電子信箱 (E-mail) 格式', 'warning');
                 return;
             }
             if (!deliveryDetail) {
@@ -1575,11 +1590,12 @@
                         const newOrderData = {
                             id: orderId,
                             userId: currentUser.uid,
-                            userEmail: currentUser.email || '',
+                            userEmail: currentUser.email || customerEmail,
                             batchId: batch.id,
                             batchName: batch.name,
                             customerName,
                             customerPhone,
+                            customerEmail,
                             deliveryMethod,
                             deliveryLabel,
                             deliveryDetail,
@@ -1622,6 +1638,7 @@
                     ordersState.unshift({
                         id: orderId,
                         userId: 'local-user',
+                        customerEmail,
                         batchId: batch.id,
                         batchName: batch.name,
                         customerName,
@@ -1733,6 +1750,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#5C4938]">
                         <div><span class="font-bold">取貨人：</span>${order.customerName} (${order.customerPhone})</div>
                         <div><span class="font-bold">付款對帳：</span>銀行匯款（後五碼：<span class="font-mono font-bold text-[#2C241E]">${order.bankLastFive || '無'}</span>）</div>
+                        ${order.customerEmail ? `<div class="sm:col-span-2"><span class="font-bold">電子信箱：</span>${order.customerEmail}</div>` : ''}
                         <div class="sm:col-span-2"><span class="font-bold">配送方式：</span>${order.deliveryLabel || '宅配/店到店'} — ${order.deliveryDetail || ''}</div>
                     </div>
                     <div class="bg-[#FAF7F2] p-3 rounded-xl space-y-1 text-xs">
@@ -1987,6 +2005,7 @@
                     (o.id || '').toLowerCase().includes(keyword) ||
                     (o.customerName || '').toLowerCase().includes(keyword) ||
                     (o.customerPhone || '').toLowerCase().includes(keyword) ||
+                    (o.customerEmail || '').toLowerCase().includes(keyword) ||
                     (o.bankLastFive || '').toLowerCase().includes(keyword) ||
                     (o.deliveryDetail || '').toLowerCase().includes(keyword)
                 );
@@ -2017,7 +2036,10 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-[#4A3B2C] bg-[#FAF7F2] p-3 rounded-xl">
-                        <div><span class="font-bold">訂購人：</span>${order.customerName} / ${order.customerPhone}</div>
+                        <div>
+                            <div><span class="font-bold">訂購人：</span>${order.customerName} / ${order.customerPhone}</div>
+                            ${order.customerEmail ? `<div class="text-[11px] text-[#7A6855] mt-0.5">✉️ ${order.customerEmail}</div>` : ''}
+                        </div>
                         <div><span class="font-bold">匯款後五碼：</span><span class="font-mono font-bold text-base text-[#D97736] bg-white px-2 py-0.5 rounded border border-[#E8DFD1]">${order.bankLastFive || '未填'}</span></div>
                         <div><span class="font-bold">${order.deliveryLabel || '配送'}：</span>${order.deliveryDetail || ''}</div>
                     </div>
@@ -2228,6 +2250,7 @@
                 '訂單狀態',
                 '訂購人姓名',
                 '聯絡電話',
+                '電子信箱',
                 '配送方式',
                 '取貨門市/收件地址',
                 '匯款後五碼',
@@ -2262,6 +2285,7 @@
                     o.status,
                     o.customerName,
                     `\t${o.customerPhone}`,
+                    o.customerEmail || o.userEmail || '',
                     o.deliveryLabel || '',
                     o.deliveryDetail || '',
                     `\t${o.bankLastFive || ''}`,
